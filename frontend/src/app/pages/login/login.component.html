@@ -1,0 +1,27 @@
+<div class="login-fondo">
+  <form class="login-card" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+    <h1>Tech<span>Store</span> POS</h1>
+    <p class="sub">Inicia sesión para administrar tu tienda</p>
+
+    @if (error()) {
+      <div class="alerta alerta-error">{{ error() }}</div>
+    }
+
+    <label for="correo">Correo</label>
+    <input id="correo" type="email" formControlName="correo" placeholder="admin@techstore.com" autocomplete="username" />
+    @if (form.controls.correo.touched && form.controls.correo.invalid) {
+      <small class="campo-error">Ingresa un correo válido.</small>
+    }
+
+    <label for="clave">Clave</label>
+    <input id="clave" type="password" formControlName="clave" placeholder="••••••••" autocomplete="current-password" />
+    @if (form.controls.clave.touched && form.controls.clave.invalid) {
+      <small class="campo-error">La clave es obligatoria.</small>
+    }
+
+    <button class="btn btn-primario btn-block" type="submit" [disabled]="cargando()">
+      {{ cargando() ? 'Ingresando...' : 'Ingresar' }}
+    </button>
+    <p class="pie">v1.0 · Punto de venta para tu negocio</p>
+  </form>
+</div>

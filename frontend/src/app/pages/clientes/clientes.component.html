@@ -1,0 +1,99 @@
+<div class="encabezado">
+  <h2>Clientes</h2>
+  <button class="btn btn-primario" type="button" (click)="nuevo()">+ Nuevo cliente</button>
+</div>
+
+@if (exito()) { <div class="alerta alerta-ok">{{ exito() }}</div> }
+@if (error()) { <div class="alerta alerta-error">{{ error() }}</div> }
+
+@if (mostrarForm()) {
+  <form class="panel" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <h3>{{ editandoId() === null ? 'Nuevo cliente' : 'Editar cliente' }}</h3>
+    <div class="grid">
+      <div>
+        <label for="tipoDocumento">Tipo de documento</label>
+        <select id="tipoDocumento" formControlName="tipoDocumento">
+          <option value="DNI">DNI</option>
+          <option value="RUC">RUC</option>
+          <option value="CE">Carnet de extranjeria</option>
+        </select>
+      </div>
+      <div>
+        <label for="numeroDocumento">Número de documento</label>
+        <div style="display:flex; gap:.5rem">
+          <input id="numeroDocumento" type="text" formControlName="numeroDocumento" (blur)="consultarReniec()" />
+          <button class="btn btn-secundario" type="button" (click)="consultarReniec()" [disabled]="buscandoDni()">
+            {{ buscandoDni() ? 'Buscando...' : 'Buscar en RENIEC' }}
+          </button>
+        </div>
+        @if (form.controls.numeroDocumento.touched && form.controls.numeroDocumento.errors?.['required']) {
+          <small class="campo-error">El número de documento es obligatorio.</small>
+        } @else if (form.controls.numeroDocumento.touched && form.errors?.['documento']) {
+          <small class="campo-error">{{ form.errors?.['documento'] }}</small>
+        }
+      </div>
+      <div>
+        <label for="nombre">Nombre / Razon social</label>
+        <input id="nombre" type="text" formControlName="nombre" />
+        @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+          <small class="campo-error">El nombre es obligatorio.</small>
+        }
+      </div>
+      <div>
+        <label for="telefono">Teléfono</label>
+        <input id="telefono" type="text" formControlName="telefono" />
+      </div>
+      <div>
+        <label for="direccion">Dirección</label>
+        <input id="direccion" type="text" formControlName="direccion" />
+      </div>
+      <div>
+        <label for="email">Email</label>
+        <input id="email" type="email" formControlName="email" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small class="campo-error">Ingresa un email válido.</small>
+        }
+      </div>
+    </div>
+
+    <div class="acciones">
+      <button class="btn btn-primario" type="submit" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando...' : 'Guardar' }}
+      </button>
+      <button class="btn btn-secundario" type="button" (click)="cancelar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<input class="buscador" type="search" placeholder="Buscar por nombre o documento..." [value]="busqueda()"
+  (input)="busqueda.set($any($event.target).value)" />
+
+@if (cargando()) {
+  <p class="vacio">Cargando...</p>
+} @else if (filtrados().length === 0) {
+  <p class="vacio">No hay clientes para mostrar.</p>
+} @else {
+  <div class="tabla-wrap">
+    <table>
+      <thead>
+        <tr><th>Documento</th><th>Nombre</th><th>Teléfono</th><th>Email</th><th class="num">Acciones</th></tr>
+      </thead>
+      <tbody>
+        @for (c of filtrados(); track c.idCliente) {
+          <tr>
+            <td>{{ c.tipoDocumento }} {{ c.numeroDocumento }}</td>
+            <td>{{ c.nombre }}</td>
+            <td>{{ c.telefono }}</td>
+            <td>{{ c.email }}</td>
+            <td class="num">
+              <button class="btn btn-chico" type="button" (click)="editar(c)">Editar</button>
+              @if (esAdmin()) {
+                <button class="btn btn-chico btn-peligro" type="button" (click)="eliminar(c)">Eliminar</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -1,0 +1,162 @@
+<h2>Cierre de caja</h2>
+
+@if (error()) {
+  <div class="alerta alerta-error">{{ error() }}</div>
+}
+@if (exito()) {
+  <div class="alerta alerta-ok">{{ exito() }}</div>
+}
+
+@if (cargando()) {
+  <p class="vacio">Cargando estado de caja...</p>
+} @else if (estado(); as e) {
+  @if (!e.abierta) {
+    <section class="panel" style="max-width: 440px">
+      <h3>Abrir turno de caja</h3>
+      <label for="montoApertura">Monto inicial (cambio en efectivo S/)</label>
+      <input
+        id="montoApertura"
+        type="number"
+        step="0.10"
+        min="0"
+        [ngModel]="montoApertura()"
+        (ngModelChange)="montoApertura.set($event)"
+      />
+      <div class="acciones">
+        <button class="btn btn-primario" [disabled]="procesando()" (click)="abrirCaja()">
+          {{ procesando() ? 'Abriendo...' : 'Abrir caja' }}
+        </button>
+      </div>
+    </section>
+  } @else if (e.cierre; as c) {
+    <section class="tarjetas">
+      <div class="tarjeta"><span>Apertura</span><strong>{{ c.montoApertura | currency: 'S/ ' }}</strong></div>
+      <div class="tarjeta"><span>Ventas del turno ({{ e.totalVentasTurno ?? 0 }})</span><strong>{{ (e.montoVentasTurno ?? 0) | currency: 'S/ ' }}</strong></div>
+      <div class="tarjeta"><span>Esperado en caja</span><strong>{{ (e.montoEsperadoActual ?? 0) | currency: 'S/ ' }}</strong></div>
+      <div class="tarjeta"><span>Diferencia estimada</span><strong>{{ diferenciaEstimada() | currency: 'S/ ' }}</strong></div>
+    </section>
+
+    <div class="pos-layout" style="margin-top: 1rem">
+      <section class="panel">
+        <h3>Desglose por método de pago</h3>
+        <div class="tabla-wrap">
+          <table>
+            <thead>
+              <tr><th>Método</th><th class="num">Ventas</th><th class="num">Total</th></tr>
+            </thead>
+            <tbody>
+              @for (d of e.desgloseMetodos ?? []; track d.metodo) {
+                <tr>
+                  <td>{{ d.metodo }}</td>
+                  <td class="num">{{ d.cantidad }}</td>
+                  <td class="num"><strong>{{ d.monto | currency: 'S/ ' }}</strong></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="3" class="vacio">Aún no hay ventas en este turno.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>Cerrar caja</h3>
+        <label for="montoReal">Monto real contado (S/)</label>
+        <input
+          id="montoReal"
+          type="number"
+          step="0.10"
+          min="0"
+          [ngModel]="montoReal()"
+          (ngModelChange)="montoReal.set($event)"
+        />
+        <label for="observaciones">Observaciones</label>
+        <input
+          id="observaciones"
+          placeholder="Opcional: notas del arqueo..."
+          [ngModel]="observaciones()"
+          (ngModelChange)="observaciones.set($event)"
+        />
+        <div class="acciones">
+          <button class="btn btn-primario" [disabled]="procesando()" (click)="cerrarCaja()">
+            {{ procesando() ? 'Cerrando...' : 'Cerrar caja' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+
+  <h3>Historial de cierres</h3>
+  <div class="tabla-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Estado</th>
+          <th>Cajero</th>
+          <th>Apertura</th>
+          <th>Cierre</th>
+          <th class="num">Esperado</th>
+          <th class="num">Real</th>
+          <th class="num">Diferencia</th>
+          <th class="num">Ventas</th>
+          <th class="num">Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of historial(); track item.idCierre) {
+          <tr>
+            <td>
+              <span class="badge" [class.badge-alerta]="item.estado === 'ABIERTO'">{{ item.estado }}</span>
+            </td>
+            <td>{{ item.usuario ? item.usuario.nombres + ' ' + item.usuario.apellidos : '-' }}</td>
+            <td>{{ item.fechaApertura | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ item.fechaCierre ? (item.fechaCierre | date: 'dd/MM/yyyy HH:mm') : 'En curso' }}</td>
+            <td class="num">{{ item.montoEsperado | currency: 'S/ ' }}</td>
+            <td class="num">{{ item.montoReal | currency: 'S/ ' }}</td>
+            <td class="num">{{ item.diferencia | currency: 'S/ ' }}</td>
+            <td class="num">{{ item.totalVentas }}</td>
+            <td class="num">
+              <button class="btn btn-secundario btn-chico" type="button" (click)="toggleDetalle(item)">
+                {{ cierreExpandido() === item.idCierre ? 'Ocultar' : 'Ver detalle' }}
+              </button>
+            </td>
+          </tr>
+          @if (cierreExpandido() === item.idCierre) {
+            <tr>
+              <td colspan="9">
+                @if (item.detalles && item.detalles.length > 0) {
+                  <div class="tabla-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Método de pago</th>
+                          <th class="num">Ventas</th>
+                          <th class="num">Esperado</th>
+                          <th class="num">Real</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (d of item.detalles; track d.idDetalleCierre) {
+                          <tr>
+                            <td>{{ d.metodoPago?.descripcion }}</td>
+                            <td class="num">{{ d.cantidadVentas }}</td>
+                            <td class="num">{{ d.montoEsperado | currency: 'S/ ' }}</td>
+                            <td class="num">{{ d.montoReal | currency: 'S/ ' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else {
+                  <p class="vacio">Sin detalle por método de pago</p>
+                }
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr><td colspan="9" class="vacio">Sin registros de caja.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

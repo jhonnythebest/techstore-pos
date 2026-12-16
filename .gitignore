@@ -1,0 +1,32 @@
+# Java / Maven
+backend/target/
+*.class
+hs_err_pid*.log
+replay_pid*.log
+
+# Node / Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Environment / secrets
+.env
+.env.*
+
+# Respaldos locales de mysqldump
+backups/
+
+# Zip de entrega generado localmente
+/TechStore-POS_*.zip
+
+# Volcados de error de la JVM
+backend/hs_err_pid*.log
+backend/replay_pid*.log

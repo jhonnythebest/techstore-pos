@@ -1,0 +1,31 @@
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">Tech<span>Store</span> POS</div>
+    <nav>
+      <a routerLink="/dashboard" routerLinkActive="activo">Inicio</a>
+      <a routerLink="/ventas" routerLinkActive="activo">Ventas (POS)</a>
+      <a routerLink="/caja" routerLinkActive="activo">Cierre de caja</a>
+      <a routerLink="/categorias" routerLinkActive="activo">Categorías</a>
+      <a routerLink="/productos" routerLinkActive="activo">Productos</a>
+      <a routerLink="/clientes" routerLinkActive="activo">Clientes</a>
+      @if (auth.esAdmin()) {
+        <a routerLink="/usuarios" routerLinkActive="activo">Usuarios</a>
+      }
+    </nav>
+  </aside>
+
+  <div class="contenido">
+    <header class="topbar">
+      <div class="usuario">
+        @if (auth.sesion(); as s) {
+          <strong>{{ s.nombres }} {{ s.apellidos }}</strong>
+          <small>{{ s.rol ?? 'Usuario' }} · {{ s.correo }}</small>
+        }
+      </div>
+      <button class="btn btn-secundario" type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+    </header>
+    <main>
+      <router-outlet />
+    </main>
+  </div>
+</div>
