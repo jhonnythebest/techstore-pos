@@ -1,0 +1,51 @@
+<div class="encabezado">
+  <h2>Categorias</h2>
+  <button class="btn btn-primario" type="button" (click)="nuevo()">+ Nueva categoria</button>
+</div>
+
+@if (exito()) { <div class="alerta alerta-ok">{{ exito() }}</div> }
+@if (error()) { <div class="alerta alerta-error">{{ error() }}</div> }
+
+@if (mostrarForm()) {
+  <form class="panel" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <h3>{{ editandoId() === null ? 'Nueva categoria' : 'Editar categoria' }}</h3>
+    <label for="descripcion">Descripcion</label>
+    <input id="descripcion" type="text" formControlName="descripcion" maxlength="100" />
+    @if (form.controls.descripcion.touched && form.controls.descripcion.invalid) {
+      <small class="campo-error">La descripcion es obligatoria (maximo 100 caracteres).</small>
+    }
+    <div class="acciones">
+      <button class="btn btn-primario" type="submit" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando...' : 'Guardar' }}
+      </button>
+      <button class="btn btn-secundario" type="button" (click)="cancelar()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<input class="buscador" type="search" placeholder="Buscar categoria..." [value]="busqueda()"
+  (input)="busqueda.set($any($event.target).value)" />
+
+@if (cargando()) {
+  <p class="vacio">Cargando...</p>
+} @else if (filtradas().length === 0) {
+  <p class="vacio">No hay categorias para mostrar.</p>
+} @else {
+  <div class="tabla-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Descripcion</th><th class="num">Acciones</th></tr></thead>
+      <tbody>
+        @for (c of filtradas(); track c.idCategoria) {
+          <tr>
+            <td>{{ c.idCategoria }}</td>
+            <td>{{ c.descripcion }}</td>
+            <td class="num">
+              <button class="btn btn-chico" type="button" (click)="editar(c)">Editar</button>
+              <button class="btn btn-chico btn-peligro" type="button" (click)="eliminar(c)">Eliminar</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

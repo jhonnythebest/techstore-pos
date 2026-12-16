@@ -1,0 +1,85 @@
+<div class="encabezado">
+  <h2>Usuarios y Roles</h2>
+  <button class="btn btn-primario" (click)="nuevo()">+ Nuevo usuario</button>
+</div>
+
+@if (error()) {
+  <div class="alerta alerta-error">{{ error() }}</div>
+}
+@if (exito()) {
+  <div class="alerta alerta-ok">{{ exito() }}</div>
+}
+
+@if (mostrarForm()) {
+  <form class="panel" [formGroup]="form" (ngSubmit)="guardar()">
+    <h3>{{ editandoId() ? 'Editar usuario' : 'Nuevo usuario' }}</h3>
+    <div class="grid">
+      <div>
+        <label>Nombres</label>
+        <input formControlName="nombres" />
+      </div>
+      <div>
+        <label>Apellidos</label>
+        <input formControlName="apellidos" />
+      </div>
+      <div>
+        <label>Correo</label>
+        <input type="email" formControlName="correo" />
+      </div>
+      <div>
+        <label>{{ editandoId() ? 'Nueva clave (opcional)' : 'Clave' }}</label>
+        <input type="password" formControlName="clave" />
+      </div>
+      <div>
+        <label>Rol</label>
+        <select formControlName="idRol">
+          @for (r of roles(); track r.idRol) {
+            <option [value]="r.idRol">{{ r.descripcion }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="acciones">
+      <button class="btn btn-primario" type="submit">Guardar</button>
+      <button class="btn btn-secundario" type="button" (click)="mostrarForm.set(false)">Cancelar</button>
+    </div>
+  </form>
+}
+
+@if (cargando()) {
+  <p class="vacio">Cargando usuarios...</p>
+} @else {
+  <div class="tabla-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Correo</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th class="num">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of usuarios(); track u.idUsuario) {
+          <tr>
+            <td>{{ u.nombres }} {{ u.apellidos }}</td>
+            <td>{{ u.correo }}</td>
+            <td><span class="badge">{{ u.rol?.descripcion ?? 'Sin rol' }}</span></td>
+            <td>
+              <span class="badge" [class.badge-alerta]="!u.activo">
+                {{ u.activo ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td class="num">
+              <button class="btn btn-secundario btn-chico" (click)="editar(u)">Editar</button>
+              @if (u.activo) {
+                <button class="btn btn-peligro btn-chico" (click)="desactivar(u)">Desactivar</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

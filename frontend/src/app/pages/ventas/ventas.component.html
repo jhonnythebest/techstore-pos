@@ -1,0 +1,378 @@
+<div class="encabezado">
+  <h2>Ventas</h2>
+  <div class="acciones" style="margin-top: 0">
+    <button
+      class="btn"
+      [class.btn-primario]="vista() === 'pos'"
+      [class.btn-secundario]="vista() !== 'pos'"
+      (click)="vista.set('pos')"
+    >
+      Nueva venta (POS)
+    </button>
+    <button
+      class="btn"
+      [class.btn-primario]="vista() === 'historial'"
+      [class.btn-secundario]="vista() !== 'historial'"
+      (click)="vista.set('historial')"
+    >
+      Historial ({{ ventas().length }})
+    </button>
+  </div>
+</div>
+
+@if (!cargando() && !cajaAbierta()) {
+  <div class="alerta alerta-error">
+    Caja cerrada: debes abrir turno en el modulo <strong>Cierre de caja</strong> antes de registrar ventas.
+  </div>
+}
+@if (error()) {
+  <div class="alerta alerta-error">{{ error() }}</div>
+}
+@if (exito()) {
+  <div class="alerta alerta-ok">{{ exito() }}</div>
+}
+
+@if (cargando()) {
+  <p class="vacio">Cargando modulo de ventas...</p>
+} @else if (vista() === 'pos') {
+  <div class="pos-layout">
+    <section class="panel" aria-label="Catalogo de productos">
+      <h3>Catalogo de productos</h3>
+      <div class="buscador-linea">
+        <input
+          #buscadorInput
+          class="buscador"
+          style="flex: 1; max-width: none"
+          type="search"
+          placeholder="Buscar por codigo o nombre… (F2)"
+          aria-label="Buscar productos por codigo o nombre"
+          [ngModel]="filtroProducto()"
+          (ngModelChange)="filtroProducto.set($event)"
+        />
+        <span class="conteo">{{ productosFiltrados().length }} de {{ totalProductosActivos() }} productos</span>
+      </div>
+      <div class="tabla-wrap">
+        <table class="tabla-pos">
+          <thead>
+            <tr>
+              <th>Codigo</th>
+              <th>Producto</th>
+              <th class="num">Precio</th>
+              <th class="num">Stock</th>
+              <th><span class="sr-only">Accion</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of productosFiltrados(); track p.idProducto) {
+              @if (stockAgotado(p)) {
+                <tr class="fila-agotada" aria-disabled="true">
+                  <td class="codigo">{{ p.codigo }}</td>
+                  <td>{{ p.nombre }}</td>
+                  <td class="num precio">{{ p.precio | currency: 'S/ ' }}</td>
+                  <td class="num"><span class="agotado">Agotado</span></td>
+                  <td class="num"><span class="agotado">Sin stock</span></td>
+                </tr>
+              } @else {
+                <tr
+                  tabindex="0"
+                  (click)="agregarAlCarrito(p)"
+                  (keydown.enter)="agregarAlCarrito(p)"
+                  [attr.aria-label]="'Agregar ' + p.nombre + ' al carrito'"
+                >
+                  <td class="codigo">{{ p.codigo }}</td>
+                  <td>{{ p.nombre }}</td>
+                  <td class="num precio">{{ p.precio | currency: 'S/ ' }}</td>
+                  <td class="num">
+                    @if (stockBajo(p)) {
+                      <span class="badge badge-alerta">Quedan {{ p.stock }}</span>
+                    } @else {
+                      <span class="badge">Stock {{ p.stock }}</span>
+                    }
+                  </td>
+                  <td class="num">
+                    <button
+                      class="btn btn-primario btn-chico"
+                      (click)="agregarAlCarrito(p); $event.stopPropagation()"
+                    >
+                      + Agregar
+                    </button>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="5" class="sin-resultados">
+                  Sin resultados para "{{ filtroProducto() }}".
+                  <button type="button" (click)="filtroProducto.set('')">Limpiar busqueda</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="ayuda-pos">Clic en la fila (o <kbd>Enter</kbd>) agrega 1 unidad al carrito.</p>
+    </section>
+    <section class="panel cobro" aria-label="Carrito y cobro">
+      <h3>Cobro</h3>
+
+      <div class="campos">
+        <div>
+          <label for="selComprobante">Comprobante</label>
+          <select id="selComprobante" [ngModel]="tipoDocumento()" (ngModelChange)="tipoDocumento.set($event)">
+            <option value="BOLETA">BOLETA</option>
+            <option value="FACTURA">FACTURA</option>
+          </select>
+        </div>
+        <div>
+          <label for="selPago">Metodo de pago</label>
+          <select id="selPago" [ngModel]="idMetodoPago()" (ngModelChange)="idMetodoPago.set($event)">
+            @for (m of metodosPago(); track m.idMetodoPago) {
+              <option [value]="m.idMetodoPago">{{ m.descripcion }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="cliente-finder">
+        <label for="finderInput">Cliente {{ tipoDocumento() === 'FACTURA' ? '(obligatorio con RUC)' : '(opcional)' }}</label>
+        @if (idCliente(); as idSel) {
+          <div class="cliente-chip">
+            <span class="chip-nombre">{{ nombreClienteSeleccionado() }}</span>
+            <button
+              type="button"
+              class="chip-quitar"
+              aria-label="Quitar cliente de la venta"
+              (click)="seleccionarCliente(null)"
+            >✕</button>
+          </div>
+        } @else {
+          <div class="finder">
+            <input
+              #finderInput
+              type="text"
+              autocomplete="off"
+              placeholder="Buscar cliente por nombre o DNI… (F8)"
+              aria-label="Buscar cliente por nombre o documento"
+              [ngModel]="clienteQuery()"
+              (ngModelChange)="clienteQuery.set($event); clientesAbierto.set(true)"
+              (focus)="clientesAbierto.set(true)"
+              (blur)="cerrarFinderTarde()"
+            />
+            <button
+              type="button"
+              class="btn btn-secundario btn-nuevo-cliente"
+              (click)="abrirAltaRapida()"
+              title="Registrar un cliente nuevo sin salir del POS"
+            >
+              + Nuevo
+            </button>
+            @if (clientesAbierto()) {
+              <div class="finder-menu" role="listbox" aria-label="Resultados de clientes">
+                <button type="button" class="finder-item" (mousedown)="seleccionarCliente(null)">
+                  -- Público general --
+                </button>
+                @for (c of clientesFiltradosPos(); track c.idCliente) {
+                  <button type="button" class="finder-item" (mousedown)="seleccionarCliente(c.idCliente)">
+                    {{ c.nombre }}
+                    <small>{{ c.tipoDocumento }}: {{ c.numeroDocumento }}</small>
+                  </button>
+                } @empty {
+                  <div class="finder-vacio">Sin coincidencias. Usa “+ Nuevo” para registrarlo sin salir del POS.</div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="carrito" aria-label="Carrito">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Cant.</th>
+              <th class="num">Importe</th>
+              <th><span class="sr-only">Quitar</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of carrito(); track item.producto.idProducto) {
+              <tr>
+                <td>{{ item.producto.nombre }}</td>
+                <td>
+                  <span class="cant">
+                    <button
+                      type="button"
+                      aria-label="Quitar una unidad de {{ item.producto.nombre }}"
+                      (click)="cambiarCantidad(item.producto.idProducto, -1)"
+                    >−</button>
+                    {{ item.cantidad }}
+                    <button
+                      type="button"
+                      aria-label="Agregar una unidad de {{ item.producto.nombre }}"
+                      (click)="cambiarCantidad(item.producto.idProducto, 1)"
+                    >+</button>
+                  </span>
+                </td>
+                <td class="num importes">{{ item.producto.precio * item.cantidad | currency: 'S/ ' }}</td>
+                <td><button class="quitar" (click)="quitarDelCarrito(item.producto.idProducto)">Quitar</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="vacio">Carrito vacio.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (esEfectivo()) {
+        <label for="inpRecibido">Monto recibido (S/)</label>
+        <input
+          id="inpRecibido"
+          type="number"
+          step="0.10"
+          min="0"
+          [ngModel]="importeRecibido()"
+          (ngModelChange)="importeRecibido.set($event)"
+        />
+        <div class="chips" aria-label="Montos rapidos">
+          <button type="button" class="chip" (click)="setMontoRapido('exacto')">Exacto</button>
+          <button type="button" class="chip" (click)="setMontoRapido(50)">50</button>
+          <button type="button" class="chip" (click)="setMontoRapido(100)">100</button>
+          <button type="button" class="chip" (click)="setMontoRapido(200)">200</button>
+          <button type="button" class="chip" (click)="setMontoRapido(500)">500</button>
+        </div>
+      }
+
+      <div class="resumen-cobro">
+        <div><span>Subtotal (sin IGV)</span><strong>{{ subtotalCarrito() | currency: 'S/ ' }}</strong></div>
+        <div><span>IGV (18%)</span><strong>{{ igvCarrito() | currency: 'S/ ' }}</strong></div>
+        <div><span>Importe recibido</span><span>{{ (esEfectivo() ? importeRecibido() : totalCarrito()) | currency: 'S/ ' }}</span></div>
+        <div class="total-linea"><span>TOTAL</span><strong>{{ totalCarrito() | currency: 'S/ ' }}</strong></div>
+        @if (esEfectivo()) {
+          <div>
+            <span>Vuelto</span>
+            <strong [class.vuelto-ok]="vuelto() > 0">{{ vuelto() | currency: 'S/ ' }}</strong>
+          </div>
+        }
+      </div>
+
+      <button
+        class="btn btn-primario cobrar"
+        [disabled]="guardando() || carrito().length === 0 || !cajaAbierta()"
+        (click)="registrarVenta()"
+      >
+        {{ guardando() ? 'Procesando...' : 'Registrar venta (F9)' }}
+      </button>
+      @if (!cajaAbierta()) {
+        <p class="motivo">Abre caja para habilitar el cobro.</p>
+      } @else if (carrito().length === 0) {
+        <p class="motivo">Agrega productos al carrito para cobrar.</p>
+      }
+      <p class="atajos"><kbd>F2</kbd> buscar · <kbd>F8</kbd> cliente · <kbd>F9</kbd> cobrar</p>
+    </section>
+  </div>
+} @else {
+  <input
+    class="buscador"
+    placeholder="Buscar por comprobante o cliente..."
+    [ngModel]="filtroHistorial()"
+    (ngModelChange)="filtroHistorial.set($event)"
+  />
+  <div class="tabla-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Comprobante</th>
+          <th>Tipo</th>
+          <th>Fecha</th>
+          <th>Cliente</th>
+          <th>Pago</th>
+          <th>Estado</th>
+          <th class="num">Total</th>
+          <th class="num">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (v of ventasFiltradas(); track v.idVenta) {
+          <tr>
+            <td><strong>{{ codigoComprobante(v) }}</strong></td>
+            <td>{{ v.tipoDocumento }}</td>
+            <td>{{ v.fechaRegistro | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ v.cliente?.nombre ?? 'Publico general' }}</td>
+            <td>{{ v.metodoPago?.descripcion ?? '-' }}</td>
+            <td>
+              @if (v.activo === false) {
+                <span class="badge badge-alerta">ANULADA</span>
+              } @else {
+                <span class="badge">EMITIDA</span>
+              }
+            </td>
+            <td class="num"><strong>{{ v.total | currency: 'S/ ' }}</strong></td>
+            <td class="num" style="display: flex; gap: .4rem; justify-content: flex-end">
+              <button class="btn btn-secundario btn-chico" (click)="ventaSeleccionada.set(v)">
+                Ver comprobante
+              </button>
+              @if (auth.esAdmin() && v.activo !== false) {
+                <button
+                  class="btn btn-peligro btn-chico"
+                  [disabled]="anulandoId() === v.idVenta"
+                  (click)="anularVenta(v)"
+                >
+                  {{ anulandoId() === v.idVenta ? 'Anulando...' : 'Anular' }}
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="vacio">No hay ventas registradas.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (ventaSeleccionada(); as v) {
+  <div class="modal-fondo" (click)="ventaSeleccionada.set(null)">
+    <div class="modal-card comprobante-print" (click)="$event.stopPropagation()">
+      <div class="encabezado">
+        <div>
+          <h3 style="margin: 0">TechStore</h3>
+          <small>{{ v.tipoDocumento }} {{ codigoComprobante(v) }} {{ v.activo === false ? '(ANULADA)' : '' }}</small>
+        </div>
+        <button class="btn btn-secundario btn-chico no-print" (click)="ventaSeleccionada.set(null)">Cerrar</button>
+      </div>
+      <hr class="sep" />
+      <p><strong>Fecha:</strong> {{ v.fechaRegistro | date: 'dd/MM/yyyy HH:mm' }}</p>
+      <p><strong>Cliente:</strong> {{ v.cliente?.nombre ?? 'Publico general' }}</p>
+      <p><strong>Metodo de pago:</strong> {{ v.metodoPago?.descripcion ?? '-' }}</p>
+
+      <table style="margin-top: .8rem">
+        <thead>
+          <tr><th>Producto</th><th class="num">Cant.</th><th class="num">P.U.</th><th class="num">Importe</th></tr>
+        </thead>
+        <tbody>
+          @for (d of v.detalleVentas; track d.idDetalleVenta) {
+            <tr>
+              <td>{{ d.producto.nombre }}</td>
+              <td class="num">{{ d.cantidad }}</td>
+              <td class="num">{{ d.precioUnidad | currency: 'S/ ' }}</td>
+              <td class="num">{{ d.importeTotal | currency: 'S/ ' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="resumen-cobro" style="margin-top: .8rem">
+        <div><span>Subtotal:</span><strong>{{ v.subtotal | currency: 'S/ ' }}</strong></div>
+        <div><span>IGV (18%):</span><strong>{{ v.igv | currency: 'S/ ' }}</strong></div>
+        <div class="total-linea"><span>TOTAL:</span><strong>{{ v.total | currency: 'S/ ' }}</strong></div>
+        <div><span>Recibido:</span><span>{{ v.importeRecibido | currency: 'S/ ' }}</span></div>
+        <div><span>Vuelto:</span><span>{{ v.importeCambio | currency: 'S/ ' }}</span></div>
+      </div>
+
+      <div class="acciones no-print">
+        <button class="btn btn-primario btn-block" (click)="imprimirComprobante()">Imprimir / Guardar PDF</button>
+      </div>
+    </div>
+  </div>
+}
