@@ -4,8 +4,6 @@
 
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F) ![Angular](https://img.shields.io/badge/Angular-22-DD0031) ![Java](https://img.shields.io/badge/Java-21-007396) ![MySQL](https://img.shields.io/badge/MySQL-9.7-4479A1) ![Flyway](https://img.shields.io/badge/Flyway-12-CC0200) ![Tests](https://img.shields.io/badge/tests-106%20backend%20%C2%B7%2032%20UI-blue)
 
-**Manual completo (instalación desde cero, uso por rol, reglas de negocio, API, base de datos, despliegue y problemas frecuentes):** [docs/MANUAL.md](docs/MANUAL.md)
-
 ```
 backend/    Spring Boot 4.2.0 · Java 21 · MySQL · Flyway   (API REST pura, sin Thymeleaf)
 frontend/   Angular 22 (standalone) + Vitest 5
