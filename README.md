@@ -7,8 +7,10 @@
 ```
 backend/    Spring Boot 4.2.0 · Java 21 · MySQL · Flyway   (API REST pura, sin Thymeleaf)
 frontend/   Angular 22 (standalone) + Vitest 5
-backend/src/main/resources/db/migration/   Esquema versionado con Flyway (V1__baseline.sql)
+backend/src/main/resources/db/migration/   Esquema versionado con Flyway (V1__baseline.sql, V2__unique_constraints.sql, V3__venta_cierre_caja.sql)
 backend/src/main/resources/db/seed/        Datos demo opt-in (R__seed_demo_data.sql, claves BCrypt)
+docker-compose.yml · env.example           Stack completo: MySQL + backend + frontend
+backend/Dockerfile · frontend/Dockerfile   Imágenes de cada capa (nginx proxea /api en el frontend)
 .github/workflows/ci.yml                   CI: mvnw verify + tests y build de Angular
 ```
 
@@ -69,6 +71,8 @@ Abre `http://localhost:4200`. Usuarios semilla (contraseñas cifradas con `BCryp
 |---|---|---|
 | `admin@techstore.com` | `Admin123` | ADMINISTRADOR |
 | `vendedor@techstore.com` | `Vendedor123` | VENDEDOR |
+
+> Los usuarios semilla requieren el seed de demostración (`db/seed`). El stack Docker ya lo carga; para desarrollo local sin Docker, aplica el seed la primera vez con `FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/seed ./mvnw spring-boot:run` (luego puedes arrancar normal: los datos ya quedaron en la BD) o crea los usuarios a mano.
 
 ## 2. Arquitectura del backend
 
